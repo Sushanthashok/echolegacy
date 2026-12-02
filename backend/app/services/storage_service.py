@@ -26,10 +26,14 @@ def get_s3_client():
     from botocore.config import Config
 
     settings = get_settings()
+    config_kwargs = {"signature_version": "s3v4"}
+    if settings.s3_endpoint_url:
+        # Custom S3 endpoints (Supabase Storage S3, MinIO, R2) require/work cleanly with path-style addressing
+        config_kwargs["s3"] = {"addressing_style": "path"}
     kwargs: dict = {
         "service_name": "s3",
         "region_name": settings.s3_region or "auto",
-        "config": Config(signature_version="s3v4"),
+        "config": Config(**config_kwargs),
     }
     if settings.s3_endpoint_url:
         kwargs["endpoint_url"] = settings.s3_endpoint_url
