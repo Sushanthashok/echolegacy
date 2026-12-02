@@ -1,0 +1,107 @@
+name: EchoLegacy CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  backend-test:
+    name: Backend Pytest & Alembic (SQLite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Alembic & Pytest
+        env:
+          APP_ENV: test
+          DATABASE_URL: sqlite:///./test_echolegacy.db
+          LLM_PROVIDER: mock
+          WHISPER_MODEL_SIZE: tiny
+          JWT_SECRET_KEY: ci-test-jwt-secret-key-for-testing-only-32chars
+          APP_SECRET_KEY: ci-test-app-secret-key-for-testing-only-32chars
+        run: |
+          alembic upgrade head
+          pytest tests/ -v
+
+  postgres-migration-check:
+    name: PostgreSQL Alembic & Core Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: echolegacy
+          POSTGRES_PASSWORD: ci_test_password_32chars_long
+          POSTGRES_DB: echolegacy
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify Alembic Upgrade on Fresh PostgreSQL
+        env:
+          APP_ENV: staging
+          DATABASE_URL: postgresql://echolegacy:ci_test_password_32chars_long@localhost:5432/echolegacy
+          JWT_SECRET_KEY: ci-test-jwt-secret-key-for-testing-only-32chars
+          APP_SECRET_KEY: ci-test-app-secret-key-for-testing-only-32chars
+        run: |
+          alembic upgrade head
+
+  frontend-build:
+    name: Frontend Lint, Typecheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, Typecheck and Build
+        run: |
+          npm run lint
+          npm run build

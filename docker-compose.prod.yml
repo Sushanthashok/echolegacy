@@ -1,0 +1,30 @@
+# HTTPS Internet Deployment Overlay (adds automatic Let's Encrypt TLS via Caddy)
+# Usage:
+#   DOMAIN=echolegacy.yourdomain.com docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: echolegacy-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - echolegacy-caddy-data:/data
+      - echolegacy-caddy-config:/config
+    depends_on:
+      - frontend
+      - backend
+
+  frontend:
+    ports: []
+
+  backend:
+    ports: []
+
+volumes:
+  echolegacy-caddy-data:
+  echolegacy-caddy-config:

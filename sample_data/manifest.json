@@ -1,0 +1,17 @@
+[
+  {
+    "audio": "sample_story_1.wav",
+    "transcript": "I grew up in a small village in Kerala. The monsoon rains were my favourite time of year. My grandmother would tell us stories about the old days, sitting on the veranda while the rain came down. She taught me how to cook rice pudding the traditional way.",
+    "life_stage": "childhood"
+  },
+  {
+    "audio": "sample_story_2.wav",
+    "transcript": "My first job was at a small printing press in Calicut. I was sixteen years old. The owner, Mr. Menon, was very strict but fair. I learned more about hard work in that press than in all my years of school. We printed newspapers and wedding invitations.",
+    "life_stage": "work"
+  },
+  {
+    "audio": "sample_story_3.wav",
+    "transcript": "When I moved to Bombay in 1965, everything was different. The city never slept. I was homesick for the first few months. But I found a community of people from Kerala and that helped. We would celebrate Onam together and cook traditional food to remind us of home.",
+    "life_stage": "migration"
+  }
+]
