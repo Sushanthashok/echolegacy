@@ -60,24 +60,40 @@ def record_consent(db: DBSession, session_id: str) -> InterviewSession:
     return session
 
 
+def _resolve_audio_format(content_type: Optional[str], filename: Optional[str]) -> tuple[str, str]:
+    """Return canonical (extension, mime_type) for desktop Chrome/Firefox (webm/ogg) & mobile Safari (mp4/aac)."""
+    raw_mime = (content_type or "").split(";")[0].strip().lower()
+    ext = os.path.splitext(filename or "")[1].lower()
+    if raw_mime in ("audio/mp4", "video/mp4", "audio/aac", "audio/x-m4a") or ext in (".mp4", ".m4a", ".aac"):
+        return (".m4a" if ext == ".m4a" else ".mp4"), "audio/mp4"
+    if raw_mime == "audio/ogg" or ext == ".ogg":
+        return ".ogg", "audio/ogg"
+    if raw_mime in ("audio/wav", "audio/x-wav") or ext == ".wav":
+        return ".wav", "audio/wav"
+    if raw_mime in ("audio/mpeg", "audio/mp3") or ext == ".mp3":
+        return ".mp3", "audio/mpeg"
+    return ".webm", "audio/webm"
+
+
 def save_audio_chunk(
     audio_bytes: bytes,
     session_id: str,
     answer_index: int,
     first_answer_ref: Optional[str] = None,
+    ext: str = ".webm",
 ) -> str:
     """Save raw audio bytes and return local file path, auto-repairing missing WebM headers cleanly even on stateless S3 nodes."""
-    filename = f"session_{session_id}_answer_{answer_index}.webm"
+    filename = f"session_{session_id}_answer_{answer_index}{ext}"
     path = os.path.join(_audio_dir(), filename)
 
-    # If audio is WebM but lacks EBML header (\x1a\x45\xdf\xa3), prepend header from initial recording
-    if len(audio_bytes) > 4 and audio_bytes[:4] != b"\x1a\x45\xdf\xa3":
+    # Only run WebM EBML header repair for WebM chunks
+    if ext == ".webm" and len(audio_bytes) > 4 and audio_bytes[:4] != b"\x1a\x45\xdf\xa3":
         h0 = b""
         first_answer_p = os.path.join(_audio_dir(), f"session_{session_id}_answer_0.webm")
         if os.path.exists(first_answer_p):
             with open(first_answer_p, "rb") as f0:
                 h0 = f0.read(2048)
-        elif first_answer_ref and storage_service.exists(first_answer_ref):
+        elif first_answer_ref and first_answer_ref.endswith(".webm") and storage_service.exists(first_answer_ref):
             raw0 = storage_service.load_bytes(first_answer_ref)
             if raw0:
                 h0 = raw0[:2048]
@@ -100,16 +116,21 @@ def process_answer(
     question: str,
     audio_bytes: bytes,
     use_mock_transcription: bool = False,
+    content_type: Optional[str] = None,
+    filename: Optional[str] = None,
 ) -> tuple[SessionAnswer, str]:
     """
     Save audio, transcribe it, store the answer, return (answer, transcript).
     """
+    ext, canonical_mime = _resolve_audio_format(content_type, filename)
     answer_index = len(session.answers)
     first_answer_ref = next(
         (a.audio_path for a in session.answers if a.answer_index == 0 and a.audio_path),
         None,
     )
-    local_audio_path = save_audio_chunk(audio_bytes, session.id, answer_index, first_answer_ref=first_answer_ref)
+    local_audio_path = save_audio_chunk(
+        audio_bytes, session.id, answer_index, first_answer_ref=first_answer_ref, ext=ext
+    )
 
     # Transcribe
     try:
@@ -131,7 +152,7 @@ def process_answer(
         stored_audio_ref = storage_service.save_bytes(
             key=f"audio/{os.path.basename(local_audio_path)}",
             data=repaired_bytes,
-            content_type="audio/webm",
+            content_type=canonical_mime,
             local_dir=_audio_dir(),
         )
 
@@ -223,22 +244,36 @@ def stitch_session_audio(session: InterviewSession) -> Optional[str]:
         logger.warning("ffmpeg not found on PATH; defaulting master audio to first clip")
         return answers[0].audio_path
 
-    # Build concat file list
+    # Build concat file list (use fast stream copy if all clips are WebM, otherwise transcode mixed mobile/desktop formats)
+    all_webm = all(p.lower().endswith(".webm") for p in local_clip_paths)
     concat_list_path = os.path.join(_audio_dir(), f"concat_{session.id}.txt")
     try:
-        with open(concat_list_path, "w", encoding="utf-8") as f:
-            for clip_p in local_clip_paths:
-                abs_p = os.path.abspath(clip_p).replace("\\", "/")
-                f.write(f"file '{abs_p}'\n")
+        if all_webm:
+            with open(concat_list_path, "w", encoding="utf-8") as f:
+                for clip_p in local_clip_paths:
+                    abs_p = os.path.abspath(clip_p).replace("\\", "/")
+                    f.write(f"file '{abs_p}'\n")
 
-        cmd = [
-            ffmpeg_bin, "-y",
-            "-f", "concat",
-            "-safe", "0",
-            "-i", concat_list_path,
-            "-c", "copy",
-            out_path,
-        ]
+            cmd = [
+                ffmpeg_bin, "-y",
+                "-f", "concat",
+                "-safe", "0",
+                "-i", concat_list_path,
+                "-c", "copy",
+                out_path,
+            ]
+        else:
+            cmd = [ffmpeg_bin, "-y"]
+            for clip_p in local_clip_paths:
+                cmd.extend(["-i", clip_p])
+            filter_in = "".join(f"[{i}:a]" for i in range(len(local_clip_paths)))
+            cmd.extend([
+                "-filter_complex", f"{filter_in}concat=n={len(local_clip_paths)}:v=0:a=1[outa]",
+                "-map", "[outa]",
+                "-c:a", "libopus",
+                "-b:a", "48k",
+                out_path,
+            ])
         result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
         if result.returncode == 0 and os.path.exists(out_path):
             logger.info("Successfully stitched %d audio clips into %s", len(answers), out_path)

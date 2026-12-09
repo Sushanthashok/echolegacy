@@ -2,6 +2,22 @@ import { useCallback, useRef, useState } from 'react'
 
 type RecorderState = 'idle' | 'recording' | 'paused' | 'stopped'
 
+const PREFERRED_AUDIO_MIMES = [
+  'audio/webm;codecs=opus',
+  'audio/webm',
+  'audio/mp4',
+  'audio/aac',
+  'audio/ogg;codecs=opus',
+  'audio/ogg',
+]
+
+function pickSupportedAudioMime(): string | undefined {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return undefined
+  }
+  return PREFERRED_AUDIO_MIMES.find((m) => MediaRecorder.isTypeSupported(m))
+}
+
 interface UseAudioRecorderReturn {
   state: RecorderState
   audioBlob: Blob | null
@@ -39,23 +55,31 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
   }
 
   const startAnalyser = (stream: MediaStream) => {
-    cleanupAudioContext()
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    const ctx = new AudioCtx()
-    audioContextRef.current = ctx
-    const source = ctx.createMediaStreamSource(stream)
-    const analyser = ctx.createAnalyser()
-    analyser.fftSize = 64
-    source.connect(analyser)
-    analyserRef.current = analyser
+    try {
+      cleanupAudioContext()
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      if (!AudioCtx) return
+      const ctx = new AudioCtx()
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {})
+      }
+      audioContextRef.current = ctx
+      const source = ctx.createMediaStreamSource(stream)
+      const analyser = ctx.createAnalyser()
+      analyser.fftSize = 64
+      source.connect(analyser)
+      analyserRef.current = analyser
 
-    const data = new Uint8Array(analyser.frequencyBinCount)
-    const tick = () => {
-      analyser.getByteFrequencyData(data)
-      setAnalyserData(new Uint8Array(data))
-      animFrameRef.current = requestAnimationFrame(tick)
+      const data = new Uint8Array(analyser.frequencyBinCount)
+      const tick = () => {
+        analyser.getByteFrequencyData(data)
+        setAnalyserData(new Uint8Array(data))
+        animFrameRef.current = requestAnimationFrame(tick)
+      }
+      tick()
+    } catch {
+      // Visual waveform is optional on strict mobile browsers
     }
-    tick()
   }
 
   const start = useCallback(async () => {
@@ -63,15 +87,18 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     streamRef.current = stream
 
-    const mr = new MediaRecorder(stream, { mimeType: 'audio/webm' })
+    const chosenMime = pickSupportedAudioMime()
+    const mr = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream)
     mediaRecorderRef.current = mr
 
     mr.ondataavailable = (e) => {
-      if (e.data.size > 0) chunksRef.current.push(e.data)
+      if (e.data && e.data.size > 0) chunksRef.current.push(e.data)
     }
 
-    mr.start()
+    // Request 1s timeslices so mobile Safari/Chrome flush chunks reliably before stop
+    mr.start(1000)
     setState('recording')
+    setDurationMs(0)
     startTimeRef.current = Date.now()
     startAnalyser(stream)
 
@@ -114,7 +141,8 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
       cleanupAudioContext()
 
       mr.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: 'audio/webm' })
+        const actualType = mr.mimeType || chunksRef.current[0]?.type || 'audio/webm'
+        const blob = new Blob(chunksRef.current, { type: actualType })
         const url = URL.createObjectURL(blob)
         setAudioBlob(blob)
         setAudioUrl(url)

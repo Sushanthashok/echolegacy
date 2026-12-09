@@ -286,7 +286,13 @@ def get_story_audio(
         raise HTTPException(status_code=404, detail="Audio recording not found")
 
     ext = os.path.splitext(audio_file)[1].lower()
-    media_type = "audio/webm" if ext == ".webm" else "audio/wav" if ext == ".wav" else "audio/mpeg"
+    media_type = (
+        "audio/webm" if ext == ".webm"
+        else "audio/mp4" if ext in (".mp4", ".m4a", ".aac")
+        else "audio/ogg" if ext == ".ogg"
+        else "audio/wav" if ext == ".wav"
+        else "audio/mpeg"
+    )
 
     if storage_service.is_s3_ref(audio_file):
         if settings.s3_use_presigned_urls:

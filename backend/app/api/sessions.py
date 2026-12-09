@@ -168,10 +168,16 @@ async def submit_answer(
     # Determine whether to use mock transcription (for testing)
     use_mock = not _speech_to_text_available()
 
-    # Offload CPU-bound Whisper inference and file I/O to worker threadpool
+    # Offload CPU-bound inference and file I/O to worker threadpool
     answer, transcript = await run_in_threadpool(
         session_service.process_answer,
-        db, session, question, audio_bytes, use_mock
+        db,
+        session,
+        question,
+        audio_bytes,
+        use_mock,
+        audio.content_type,
+        audio.filename,
     )
 
     # Cap session at 10 follow-up questions
@@ -183,10 +189,13 @@ async def submit_answer(
         next_q = None
         session.current_question = None
     else:
-        # Generate next question
+        # Generate next question with safe fallback so audio is never lost to LLM failures
         history = session_service.build_session_history(session)
         engine = InterviewEngine(get_llm_provider())
-        next_q = await engine.next_question(history, transcript, session.life_stage)
+        try:
+            next_q = await engine.next_question(history, transcript, session.life_stage)
+        except Exception:
+            next_q = engine.get_starter_question(session.life_stage)
         session.current_question = next_q
 
     db.commit()

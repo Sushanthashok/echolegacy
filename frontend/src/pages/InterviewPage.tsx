@@ -47,15 +47,32 @@ export const InterviewPage: React.FC = () => {
 
   // Text to speech for elderly friendly reading
   const speakQuestion = (text: string) => {
-    if (!('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.rate = 0.9 // slightly gentler rate
-    utterance.pitch = 1.0
-    utterance.onstart = () => setIsSpeakingQuestion(true)
-    utterance.onend = () => setIsSpeakingQuestion(false)
-    utterance.onerror = () => setIsSpeakingQuestion(false)
-    window.speechSynthesis.speak(utterance)
+    try {
+      if (!('speechSynthesis' in window)) return
+      window.speechSynthesis.cancel()
+      const utterance = new SpeechSynthesisUtterance(text)
+      utterance.rate = 0.9 // slightly gentler rate
+      utterance.pitch = 1.0
+      utterance.onstart = () => setIsSpeakingQuestion(true)
+      utterance.onend = () => setIsSpeakingQuestion(false)
+      utterance.onerror = () => setIsSpeakingQuestion(false)
+      window.speechSynthesis.speak(utterance)
+    } catch {
+      setIsSpeakingQuestion(false)
+    }
+  }
+
+  const handleStartRecording = async () => {
+    setError(null)
+    try {
+      await startRecording()
+    } catch (err: any) {
+      setError(
+        err?.message?.includes('Permission') || err?.name === 'NotAllowedError'
+          ? 'Microphone permission was denied. Please allow microphone access in your browser settings.'
+          : 'Could not start microphone recording on this device. Please ensure microphone access is enabled.'
+      )
+    }
   }
 
   // Step 1: Start session
@@ -97,7 +114,11 @@ export const InterviewPage: React.FC = () => {
   const handleStopAndSubmit = async () => {
     if (!session) return
     const blob = await stopRecording()
-    if (!blob) return
+    if (!blob || blob.size === 0) {
+      setError('No audio was captured. Please tap Record, speak clearly, and tap Stop again.')
+      resetRecording()
+      return
+    }
 
     setIsSubmitting(true)
     setError(null)
@@ -111,11 +132,16 @@ export const InterviewPage: React.FC = () => {
         speakQuestion(res.data.next_question)
       } else {
         // AI determined story is complete or concluded
-        handleCompleteStory()
+        await handleCompleteStory()
       }
       resetRecording()
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to transcribe audio. You may try again.')
+      if (err?.code === 'ECONNABORTED') {
+        setError('Processing took longer than expected on mobile. Your voice may already be saved — tap "Finish & Review Story" or try again.')
+      } else {
+        setError(err.response?.data?.detail || 'Failed to transcribe audio. You may try again.')
+      }
+      resetRecording()
     } finally {
       setIsSubmitting(false)
     }
@@ -355,7 +381,7 @@ export const InterviewPage: React.FC = () => {
               state={recState}
               analyserData={analyserData}
               durationMs={durationMs}
-              onStart={startRecording}
+              onStart={handleStartRecording}
               onPause={pauseRecording}
               onResume={resumeRecording}
               onStop={handleStopAndSubmit}

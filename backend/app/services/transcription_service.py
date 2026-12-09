@@ -55,7 +55,17 @@ def transcribe_audio_gemini(audio_path: str) -> dict:
         audio_bytes = f.read()
 
     ext = os.path.splitext(audio_path)[1].lower()
-    mime = "audio/wav" if ext == ".wav" else "audio/mp3" if ext == ".mp3" else "audio/webm"
+    mime_map = {
+        ".wav": "audio/wav",
+        ".mp3": "audio/mp3",
+        ".mpeg": "audio/mpeg",
+        ".mp4": "audio/mp4",
+        ".m4a": "audio/mp4",
+        ".aac": "audio/aac",
+        ".ogg": "audio/ogg",
+        ".webm": "audio/webm",
+    }
+    mime = mime_map.get(ext, "audio/webm")
 
     prompt = (
         "You are an expert speech-to-text transcriber for personal oral history recordings.\n"
@@ -74,7 +84,7 @@ def transcribe_audio_gemini(audio_path: str) -> dict:
 
     response = model.generate_content(
         [{"mime_type": mime, "data": audio_bytes}, prompt],
-        request_options={"timeout": 60},
+        request_options={"timeout": 25},
     )
 
     resp_text = (response.text or "").strip()

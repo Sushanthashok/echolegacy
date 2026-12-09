@@ -13,6 +13,7 @@ except Exception:
     pass
 
 import google.generativeai as genai
+from starlette.concurrency import run_in_threadpool
 
 from app.ai.llm_provider import LLMProvider
 from app.config import get_settings
@@ -68,18 +69,23 @@ class GeminiProvider(LLMProvider):
         for candidate in candidate_models:
             try:
                 model = genai.GenerativeModel(candidate)
-                response = model.generate_content(
+                response = await run_in_threadpool(
+                    model.generate_content,
                     full_prompt,
                     generation_config=genai.types.GenerationConfig(
                         temperature=temperature,
                         max_output_tokens=1024,
                     ),
-                    request_options={"timeout": 15},
+                    request_options={"timeout": 12},
                 )
                 if response and response.text:
                     return response.text.strip()
             except Exception as e:
+                err_str = str(e).lower()
                 logger.warning("Gemini candidate %s failed: %s", candidate, e)
+                # Abort retry loop immediately on auth/key errors instead of burning extra timeouts
+                if "api_key_invalid" in err_str or "api key not valid" in err_str or "401" in err_str or "403" in err_str:
+                    break
                 continue
 
         logger.warning("All Gemini candidate models failed. Falling back to smart offline interview engine.")

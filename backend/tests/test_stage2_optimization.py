@@ -83,3 +83,39 @@ def test_admin_delete_all_blocked_in_production(client, admin_token, monkeypatch
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert res.status_code == 403
+
+
+def test_mobile_mp4_audio_upload_and_followup_resilience(client, monkeypatch):
+    from app.ai.interview_engine import InterviewEngine
+
+    u = _reg_and_login(client, "mobile@stage2.test", "Mobile User")
+    hdr = {"Authorization": f"Bearer {u['access_token']}"}
+    fam = client.post("/families", json={"name": "Mobile Test Family"}, headers=hdr).json()
+    fam_hdr = {**hdr, "X-Family-Id": fam["id"]}
+
+    sess = client.post("/sessions", json={"life_stage": "childhood"}, headers=fam_hdr).json()
+    assert client.post(f"/sessions/{sess['id']}/consent", headers=fam_hdr).status_code == 200
+
+    async def boom(*_args, **_kwargs):
+        raise RuntimeError("Simulated LLM outage")
+
+    monkeypatch.setattr(InterviewEngine, "next_question", boom)
+
+    mp4_bytes = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + b"\x00" * 64
+    ans = client.post(
+        f"/sessions/{sess['id']}/answer",
+        data={"question": "Tell me about childhood"},
+        files={"audio": ("recording.mp4", mp4_bytes, "audio/mp4")},
+        headers=fam_hdr,
+    )
+    assert ans.status_code == 200
+    body = ans.json()
+    assert body["next_question"]
+
+    comp = client.post(f"/sessions/{sess['id']}/complete", headers=fam_hdr)
+    assert comp.status_code == 200
+    story_id = comp.json()["story_id"]
+
+    audio_res = client.get(f"/stories/{story_id}/audio?token={u['media_token']}")
+    assert audio_res.status_code == 200
+    assert audio_res.headers.get("content-type", "").startswith("audio/mp4")
