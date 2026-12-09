@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
-  AudioLines, LogOut, User, Users, Settings, BookOpen,
+  LogOut, User, Users, Settings, BookOpen,
   Home, Image, Bell, Calendar, GitFork, Menu, X
 } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
@@ -154,17 +154,17 @@ export const Navbar: React.FC = () => {
             flexShrink: 0,
           }}
         >
-          <div style={{
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            background: 'linear-gradient(135deg, var(--color-amber-500), var(--color-sepia))',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <AudioLines size={19} color="#ffffff" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="EchoLegacy"
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: '50%',
+              objectFit: 'cover',
+              flexShrink: 0,
+            }}
+          />
           <span style={{ fontFamily: 'var(--font-serif)', fontSize: 20, fontWeight: 600, color: 'var(--color-text-primary)' }}>
             Echo<span style={{ color: 'var(--color-amber-400)' }}>Legacy</span>
           </span>

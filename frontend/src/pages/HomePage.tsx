@@ -11,6 +11,21 @@ export const HomePage: React.FC = () => {
     <div style={{ maxWidth: 1040, width: '100%', margin: '0 auto', padding: '56px 24px' }} className="page-enter">
       {/* Hero */}
       <section style={{ textAlign: 'center', marginBottom: 64 }}>
+        <div style={{ marginBottom: 18 }}>
+          <img
+            src="/logo.png"
+            alt="EchoLegacy Logo"
+            style={{
+              width: 92,
+              height: 92,
+              borderRadius: '50%',
+              objectFit: 'cover',
+              margin: '0 auto',
+              display: 'block',
+              boxShadow: '0 8px 24px rgba(43, 62, 31, 0.14)',
+            }}
+          />
+        </div>
         <div style={{
           display: 'inline-flex',
           alignItems: 'center',
