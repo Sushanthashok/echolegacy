@@ -680,28 +680,6 @@ export const HomePage: React.FC = () => {
               )
             })}
           </div>
-
-          <div style={{ fontSize: 11.5, letterSpacing: '0.12em', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: 12 }}>
-            SECURITY &amp; ARCHITECTURE
-          </div>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-            gap: 10,
-          }}>
-            {[
-              'JWT + Refresh Tokens',
-              'Private S3 Vault',
-              'Magic-Byte Upload Guard',
-              'HTTPS + CSP Headers',
-              'Audit Trail Logging',
-              'One-Click ZIP Export',
-            ].map((badge) => (
-              <div key={badge} className="glass" style={{ padding: '10px 12px', fontSize: 12.5, fontWeight: 600, color: 'var(--color-amber-500)' }}>
-                {badge}
-              </div>
-            ))}
-          </div>
         </section>
 
         {/* ── 7. Final Deep-Teal CTA Banner ───────────────────────────────── */}
