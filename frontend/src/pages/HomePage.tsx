@@ -24,33 +24,20 @@ export const HomePage: React.FC = () => {
         <section className="echo-hero-grid" style={{ marginBottom: 72 }}>
           {/* Left Column */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20, flexWrap: 'wrap' }}>
-              <img
-                src="/logo.png"
-                alt="EchoLegacy Logo"
-                style={{
-                  width: 68,
-                  height: 68,
-                  borderRadius: '50%',
-                  objectFit: 'cover',
-                  boxShadow: '0 8px 22px rgba(6, 51, 68, 0.18)',
-                  flexShrink: 0,
-                }}
-              />
-              <div style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '6px 15px',
-                background: 'var(--color-amber-100)',
-                border: '1px solid rgba(15, 94, 120, 0.24)',
-                borderRadius: 999,
-                fontSize: 13,
-                color: 'var(--color-amber-500)',
-                fontWeight: 600,
-              }}>
-                <Sparkles size={14} /> AI-Powered Oral History Preservation
-              </div>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '6px 15px',
+              background: 'var(--color-amber-100)',
+              border: '1px solid rgba(15, 94, 120, 0.24)',
+              borderRadius: 999,
+              fontSize: 13,
+              color: 'var(--color-amber-500)',
+              fontWeight: 600,
+              marginBottom: 20,
+            }}>
+              <Sparkles size={14} /> AI-Powered Oral History Preservation
             </div>
 
             <h1 style={{
