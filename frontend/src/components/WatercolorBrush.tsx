@@ -23,13 +23,13 @@ export const WatercolorBrush: React.FC<WatercolorBrushProps> = ({
   >
     <path
       d="M4 9.5C48 4.2 128 3.6 188 6.4C215 7.6 238 6.8 256 4.8"
-      stroke="rgba(136, 174, 125, 0.58)"
+      stroke="rgba(14, 116, 144, 0.52)"
       strokeWidth="6.5"
       strokeLinecap="round"
     />
     <path
       d="M16 10.6C76 7.4 156 6.8 232 8.2"
-      stroke="rgba(164, 196, 154, 0.4)"
+      stroke="rgba(56, 163, 194, 0.36)"
       strokeWidth="3"
       strokeLinecap="round"
     />
