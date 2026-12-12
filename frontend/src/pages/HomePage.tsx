@@ -91,8 +91,8 @@ export const HomePage: React.FC = () => {
                     Start Preserving Stories
                     <ArrowRight size={18} />
                   </Link>
-                  <Link to="/login" className="btn btn-secondary btn-lg" id="cta-demo-login">
-                    Explore Demo Archive
+                  <Link to="/login" className="btn btn-secondary btn-lg" id="cta-login">
+                    Sign In
                   </Link>
                 </>
               )}
@@ -128,7 +128,7 @@ export const HomePage: React.FC = () => {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
                 <span className="tag tag-amber" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                  <Volume2 size={13} /> Sample Voice Memory
+                  <Volume2 size={13} /> Featured Voice Memory
                 </span>
                 <span style={{ fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 500 }}>
                   Nair Family · 1952
@@ -205,9 +205,9 @@ export const HomePage: React.FC = () => {
                 fontSize: 12.5,
                 color: 'var(--color-text-muted)',
               }}>
-                <span>3 families ready in Demo Archive</span>
-                <Link to="/login" style={{ color: 'var(--color-amber-400)', fontWeight: 600, textDecoration: 'none' }}>
-                  Listen Now →
+                <span>Preserved privately for your family</span>
+                <Link to="/register" style={{ color: 'var(--color-amber-400)', fontWeight: 600, textDecoration: 'none' }}>
+                  Start Recording →
                 </Link>
               </div>
             </div>
@@ -391,15 +391,15 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* ── 4. Sample Family Archives (#sample-archives) ─────────────────── */}
-        <section id="sample-archives" style={{ marginBottom: 80, scrollMarginTop: 120 }}>
+        {/* ── 4. Featured Family Stories (#family-stories) ──────────────────── */}
+        <section id="family-stories" style={{ marginBottom: 80, scrollMarginTop: 120 }}>
           <div style={{ textAlign: 'center', marginBottom: 40 }}>
-            <span className="tag tag-amber" style={{ marginBottom: 12, fontWeight: 600 }}>Explore Live Sample Archives</span>
+            <span className="tag tag-amber" style={{ marginBottom: 12, fontWeight: 600 }}>Real Heritage Moments</span>
             <h2 style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.35rem)', marginBottom: 10 }}>
-              Three families preserving their heritage
+              Stories families preserve forever
             </h2>
             <p style={{ color: 'var(--color-text-secondary)', maxWidth: 640, margin: '0 auto', fontSize: 15 }}>
-              Sign in to the demo to listen to real spoken audio tracks, click synced transcripts, and browse each family's private timeline, tree, and photo album.
+              From childhood monsoon afternoons to cross-continent journeys, families capture spoken audio, synced transcripts, timelines, and heirloom photos in one private vault.
             </p>
           </div>
 
@@ -511,7 +511,7 @@ export const HomePage: React.FC = () => {
             textAlign: 'center',
           }}>
             {[
-              { val: '3 Families', lbl: 'Isolated Demo Archives' },
+              { val: 'Multi-Family', lbl: 'Private Isolated Vaults' },
               { val: 'Audio + Sync', lbl: 'Word & Sentence Captions' },
               { val: 'Timeline + Tree', lbl: 'Generational Context' },
               { val: 'ZIP Export', lbl: 'Portable Story Backup' },
@@ -710,7 +710,7 @@ export const HomePage: React.FC = () => {
             Their story deserves to be heard forever.
           </h2>
           <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: 16, maxWidth: 560, margin: '0 auto 28px' }}>
-            Start preserving cherished memories today or explore our three live sample families.
+            Start preserving your family's cherished stories, voices, and photographs in your own private archive today.
           </p>
           <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link
@@ -740,7 +740,7 @@ export const HomePage: React.FC = () => {
                   border: '1px solid rgba(255,255,255,0.32)',
                 }}
               >
-                Explore Demo Families
+                Sign In
               </Link>
             )}
           </div>
@@ -781,7 +781,7 @@ export const HomePage: React.FC = () => {
 
           <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', fontSize: 13.5 }}>
             <a href="#how-it-works" style={{ color: 'rgba(255,255,255,0.82)', textDecoration: 'none' }}>How It Works</a>
-            <a href="#sample-archives" style={{ color: 'rgba(255,255,255,0.82)', textDecoration: 'none' }}>Sample Archives</a>
+            <a href="#family-stories" style={{ color: 'rgba(255,255,255,0.82)', textDecoration: 'none' }}>Family Stories</a>
             <a href="#privacy" style={{ color: 'rgba(255,255,255,0.82)', textDecoration: 'none' }}>Privacy &amp; Security</a>
             <Link to="/login" style={{ color: 'rgba(255,255,255,0.82)', textDecoration: 'none' }}>Sign In</Link>
             <Link to="/register" style={{ color: '#67d1eb', fontWeight: 600, textDecoration: 'none' }}>Get Started</Link>

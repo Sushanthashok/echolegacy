@@ -352,7 +352,7 @@ export const FamiliesPage: React.FC = () => {
               Join an Existing Family
             </h2>
             <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 18 }}>
-              Enter the Family Invite Code (like <code>NAIR-DEMO</code>) or invitation token shared by your Family Administrator.
+              Enter the Family Invite Code (like <code>KUMAR-48F2</code>) or invitation token shared by your Family Administrator.
             </p>
             <form onSubmit={handleJoinFamily} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <input id="join-family-code" className="input" placeholder="Enter code (e.g. KUMAR-48F2)" value={joinCode} onChange={e => setJoinCode(e.target.value)} required />
